@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Expedition Klimazonen</title>
+<link rel="stylesheet" href="schrift.css">
+<style>
+/* VOICE: cool, wie eine Doku oder ein Expeditions-Game – aber klare, einfache Sätze
+   IDEA: Expedition vom Pol zum Äquator, mit Scanner-HUD und Messdaten
+   PICTURE: filmische Landschaft je Zone in Bewegung (Polarlicht, Jahreszeiten, Hitzeflimmern, Gewitter)
+   COLOUR and TYPE: Nachtblau-Schwarz, je Zone eine Leuchtfarbe; Bebas Neue für Titel, Atkinson Hyperlegible für Text
+   LAYOUT: Zonen-Leiste, großes Bild + Datenpanel, Merksatz, Fakten, Krass-aber-wahr, Navigation */
+:root{color-scheme:dark;--bg:#0b0f14;--panel:#141a21;--line:#26303a;--ink:#eef2f5;--soft:#9aa7b2;--z:#5fd3f3}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}button{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 "Atkinson Hyperlegible",Verdana,sans-serif;overflow-x:clip}
+.wrap{max-width:1200px;margin:0 auto;padding:clamp(16px,3vw,34px) max(4vw,14px) 44px}
+.head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 20px;margin-bottom:14px}
+h1{font:400 clamp(40px,6vw,68px)/.95 "Bebas Neue",Impact,sans-serif;margin:0;letter-spacing:.01em}
+h1 span{color:var(--z);transition:color .6s}
+.sub{color:var(--soft);margin:0;max-width:52ch}
+.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:12px}
+button{font:inherit;cursor:pointer;color:var(--ink)}
+.tabs button{min-height:54px;border:0;border-bottom:4px solid var(--c);background:var(--panel);border-radius:10px 10px 4px 4px;font:400 22px/1 "Bebas Neue",Impact,sans-serif;letter-spacing:.03em;padding:8px 6px;opacity:.65;transition:opacity .3s,background .3s}
+.tabs button[aria-pressed=true]{opacity:1;background:color-mix(in srgb,var(--c) 22%,var(--panel))}
+@media(hover:hover){.tabs button:hover{opacity:1}}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px}
+.fig{position:relative;border-radius:16px;overflow:hidden;aspect-ratio:16/9;background:#000;box-shadow:0 0 0 2px var(--z),0 0 40px color-mix(in srgb,var(--z) 30%,transparent);transition:box-shadow .6s}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;color:var(--z)}
+.fig::after{content:"";position:absolute;left:0;right:0;bottom:0;height:42%;background:linear-gradient(transparent,rgba(5,8,12,.75));pointer-events:none}
+.badge{z-index:1;position:absolute;left:18px;bottom:16px;font:400 clamp(30px,5vw,58px)/1 "Bebas Neue",Impact,sans-serif;text-shadow:0 2px 18px rgba(0,0,0,.6);letter-spacing:.02em}
+.badge small{display:block;letter-spacing:0;font:700 16px/1.3 "Atkinson Hyperlegible",sans-serif;color:var(--z);text-shadow:0 1px 6px rgba(0,0,0,.8)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;grid-template-columns:54px minmax(0,1fr);gap:14px}
+.lat{position:relative;display:flex;flex-direction:column;border-radius:8px;overflow:hidden;min-height:250px}
+.lat div{flex:var(--h);background:var(--c);opacity:.28;transition:opacity .5s}
+.lat div.on{opacity:1}
+.latw{display:flex;flex-direction:column;gap:6px;text-align:center;font-size:12px;font-weight:700;color:var(--soft)}.latw .lat{flex:1}
+.data h3{font:400 20px/1 "Bebas Neue",Impact,sans-serif;letter-spacing:.04em;color:var(--soft);margin:0 0 6px}
+.data>div{margin-bottom:16px}
+.val{font-weight:700;font-size:18px}
+.tbar{position:relative;height:14px;border-radius:7px;background:linear-gradient(90deg,#3b6cff,#5fd3f3 40%,#f0f0f0 55%,#ffb347 75%,#ff4d3d);margin:8px 0 4px}
+.tbar .rg{position:absolute;top:-5px;bottom:-5px;border:3px solid #fff;border-radius:9px;box-shadow:0 0 12px rgba(255,255,255,.6);transition:left .7s,width .7s}
+.tbar .zero{position:absolute;left:55.5%;top:-3px;bottom:-3px;width:2px;background:#0b0f14}
+.scale{display:flex;justify-content:space-between;font-size:13px;color:var(--soft)}
+.rain{display:flex;gap:6px;align-items:end;height:34px;margin-top:6px}
+.rain i{flex:1;border-radius:4px;background:var(--line);transition:background .5s}
+.rain i:nth-child(1){height:30%}.rain i:nth-child(2){height:55%}.rain i:nth-child(3){height:78%}.rain i:nth-child(4){height:100%}
+.rain i.on{background:#4fa8ff}
+.merke{margin:14px 0;border-left:6px solid var(--z);background:var(--panel);border-radius:0 12px 12px 0;padding:12px 18px;font-size:clamp(19px,2.3vw,23px);font-weight:700;transition:border-color .6s}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.card h2{font:400 24px/1 "Bebas Neue",Impact,sans-serif;letter-spacing:.03em;color:var(--z);margin:0 0 8px;transition:color .6s}
+.card ul{margin:0;padding-left:18px}.card li{margin:3px 0}
+.wow{margin-top:10px;display:flex;gap:14px;align-items:center;background:linear-gradient(90deg,color-mix(in srgb,var(--z) 25%,var(--panel)),var(--panel));border-radius:14px;padding:12px 18px}
+.wow b{font:400 26px/1 "Bebas Neue",Impact,sans-serif;color:var(--z);white-space:nowrap;letter-spacing:.03em}
+.nav{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-top:16px}
+.nav button,.btn{min-height:52px;padding:8px 22px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-weight:700}
+.nav .go,.btn.go{background:var(--z);color:#0b0f14;border-color:transparent}
+/* Scan-Challenge: erst die Daten, dann das Bild */
+.ch{display:none}
+.stage.qz{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+.stage.qz .panel,.stage.qz .hudsvg{display:none}
+.stage.qz .fig{aspect-ratio:auto;height:460px;align-self:start}
+.stage.qz .ch{display:flex;flex-direction:column;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.dat{display:none;position:absolute;inset:0;z-index:2;background:#0a1017;border-radius:16px;transform-origin:100% 0;transition:transform .8s cubic-bezier(.5,0,.2,1)}
+.stage.qz .dat{display:block}
+.dat.klein{transform:translate(-14px,14px) scale(.36);box-shadow:0 0 0 4px var(--z);cursor:zoom-in}
+.dat svg{position:absolute;inset:0;width:100%;height:100%}
+.zahl{position:absolute;inset:0;display:grid;align-content:center;gap:12px;padding:20px clamp(14px,4vw,40px)}
+.zahl div{display:flex;justify-content:space-between;align-items:center;gap:14px;background:#141d27;border-left:6px solid var(--c);border-radius:12px;padding:10px 18px}
+.zahl span{color:var(--soft)}.zahl b{font-size:clamp(25px,3vw,36px);line-height:1.1;white-space:nowrap;text-align:right}.zahl small{display:block;font:700 17px/1.2 "Atkinson Hyperlegible",sans-serif;color:var(--ink)}
+.sicht{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--bg);border-radius:12px;padding:4px}
+.sicht button{min-height:44px;border:0;border-radius:9px;background:transparent;font-size:16px;font-weight:700;color:var(--soft)}
+.sicht button[aria-pressed=true]{background:#2a3642;color:var(--ink)}
+.ch h2{font:400 31px/1.05 "Bebas Neue",Impact,sans-serif;margin:0;letter-spacing:.02em}
+.ch p{margin:0}
+.stand{display:flex;justify-content:space-between;gap:10px;font-weight:700;color:var(--soft);font-size:16px}
+.fertig{display:grid;gap:4px;margin:0;padding:0;list-style:none}.fertig li{border-left:5px solid #5be39a;padding-left:10px}.fertig span{color:var(--soft)}
+.wahl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.wahl button{min-height:72px;padding:8px 16px;font-size:20px;border-radius:12px;border:1px solid var(--line);border-bottom:5px solid var(--c);background:linear-gradient(0deg,color-mix(in srgb,var(--c) 24%,#1b242d),#1b242d 60%);font-weight:700;line-height:1.25}
+@media(hover:hover){.wahl button:hover:enabled{border-color:var(--ink)}}
+.wahl button:disabled{cursor:default;background:#5a1c23;color:#ffc9c9}
+.fb{border-left:5px solid var(--f);background:#1b242d;border-radius:0 12px 12px 0;padding:8px 14px}.fb b{color:var(--f)}
+.rev{margin:0;padding:0;list-style:none;display:grid;gap:6px}.rev li{background:#1b242d;border-radius:10px;padding:6px 12px}
+.note{font-size:14px;color:var(--soft);margin-top:20px}
+.scene,.im,.blitz,#wx{position:absolute;inset:0;width:100%;height:100%}.im{background-size:cover;animation:zoom 26s ease-in-out infinite alternate;transition:opacity 1.4s}@keyframes zoom{to{transform:scale(1.08)}}
+#sc1 .im{opacity:0}#sc1[data-s="0"] .im:nth-child(1),#sc1[data-s="1"] .im:nth-child(2),#sc1[data-s="2"] .im:nth-child(3),#sc1[data-s="3"] .im:nth-child(4){opacity:1}
+.blitz{background:#dff1ff;opacity:0;animation:blitz 11s infinite}@keyframes blitz{0%,95%,100%{opacity:0}96%{opacity:.4}}
+.scene{opacity:0;transition:opacity .9s}.scene.on{opacity:1}
+.ort{position:absolute;inset:0;background-size:cover;background-position:50% 50%;opacity:0;transition:opacity .7s;animation:zoom 26s ease-in-out infinite alternate}.ort.on{opacity:1}
+.hide{visibility:hidden}
+/* Bewegung */
+.scan{animation:scan 5s linear infinite}@keyframes scan{from{transform:translateY(0)}to{transform:translateY(450px)}}
+@media(max-width:900px){.stage,.stage.qz{grid-template-columns:minmax(0,1fr)}.stage.qz .fig{aspect-ratio:16/10;height:auto}.data{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}.lat{min-height:180px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.stage.qz .fig{aspect-ratio:1/1}.zahl div{padding:8px 12px}.tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.tabs button:last-child{grid-column:span 2}.data{grid-template-columns:1fr}.panel{grid-template-columns:44px minmax(0,1fr)}.cards{grid-template-columns:1fr}body{font-size:17px}.wow{flex-direction:column;align-items:start;gap:4px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@supports not (color:color-mix(in srgb,red,blue)){.wahl button:enabled{background:#1b242d}.tabs button,.wow{background:var(--panel)}.tabs button[aria-pressed=true]{background:#26323d}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+ <h1>Expedition <span>Klimazonen</span></h1>
+ <p class="sub">Vom eiskalten Pol bis zum Regenwald am Äquator. Wähle eine Zone und scanne die Daten.</p>
+</div>
+
+<div class="tabs" id="tabs"></div>
+
+<div class="stage" id="stage">
+ <div class="fig">
+  <div class="scene" id="sc0"><div class="im" style="background-image:url(img/polar.webp);background-position:50% 50%"></div></div>
+  <div class="scene" id="sc1" data-s="0"><div class="im" style="background-image:url(img/fruehling.webp);background-position:50% 50%"></div><div class="im" style="background-image:url(img/sommer.webp);background-position:50% 50%"></div><div class="im" style="background-image:url(img/herbst.webp);background-position:50% 50%"></div><div class="im" style="background-image:url(img/winter.webp);background-position:50% 50%"></div></div>
+  <div class="scene" id="sc2"><div class="im" style="background-image:url(img/sahara.webp);background-position:50% 50%"></div></div>
+  <div class="scene" id="sc3"><div class="im" style="background-image:url(img/tropen.webp);background-position:50% 50%"></div><div class="blitz"></div></div>
+  <div class="ort" id="ort" role="img"></div>
+  <canvas id="wx"></canvas>
+  <svg class="hudsvg" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Landschaft der gewählten Klimazone">
+   <!-- HUD -->
+   <g fill="none" stroke="currentColor" stroke-width="3" opacity=".9">
+    <path d="M14 44 V14 H44"/><path d="M756 14 H786 V44"/><path d="M14 406 V436 H44"/><path d="M786 406 V436 H756"/>
+   </g>
+   <text id="season" x="776" y="54" text-anchor="end" fill="#fff" font-family="Bebas Neue, Impact, sans-serif" font-size="38" style="paint-order:stroke" stroke="rgba(0,0,0,.45)" stroke-width="5"></text>
+   <rect class="scan" x="0" y="0" width="800" height="2" fill="currentColor" opacity=".35"/>
+   <text id="hud" x="28" y="40" fill="currentColor" font-family="Atkinson Hyperlegible, sans-serif" font-weight="700" font-size="16" style="paint-order:stroke" stroke="rgba(0,0,0,.5)" stroke-width="3">SCAN AKTIV</text>
+  </svg>
+  <div class="dat" id="dat"></div>
+  <div class="badge" id="badge"><small id="lage"></small><span id="zname"></span></div>
+ </div>
+
+ <div class="ch" id="ch" aria-live="polite"></div>
+ <div class="panel">
+  <div class="latw" aria-hidden="true"><span>Pol</span><div class="lat" id="lat"></div><span>Äquator</span></div>
+  <div class="data">
+   <div><h3>Lage</h3><div class="val" id="dLage"></div></div>
+   <div><h3>Temperatur im Jahr (ca.)</h3><div class="val" id="dTemp"></div>
+    <div class="tbar"><div class="zero"></div><div class="rg" id="rg"></div></div>
+    <div class="scale"><span>−50 °C</span><span>0</span><span>+40 °C</span></div></div>
+   <div><h3>Niederschlag</h3><div class="val" id="dRain"></div><div class="rain" id="rain"><i></i><i></i><i></i><i></i></div></div>
+   <div><h3>Jahreszeiten</h3><div class="val" id="dSeas"></div></div>
+  </div>
+ </div>
+</div>
+
+<div id="info">
+ <div class="merke" id="merke"></div>
+ <div class="cards" id="cards"></div>
+ <div class="wow"><b>Krass, aber wahr</b><span id="wow"></span></div>
+</div>
+
+<div class="nav">
+ <button id="prev">← Zurück</button>
+ <button id="speak">Vorlesen</button>
+ <button id="next" class="go">Weiter →</button>
+</div>
+
+<p class="note">Für Lehrkräfte: Zonengrenzen und Temperaturen sind vereinfacht und gerundet (typische Werte). Manche Schulbücher teilen die Zonen anders ein. Bitte mit eurem Lehrwerk abgleichen. Klimawerte der Scan-Challenge: gerundete Monatsmittel 1991–2020 laut den Klimatabellen in der englischen Wikipedia (dort u. a. nach NOAA, DWD und weiteren Wetterdiensten). Die Landschaften und die Bilder der Orte sind mit KI erzeugt, keine Fotos. Einzelheiten können anders aussehen als in Wirklichkeit.</p>
+</div>
+
+<script src="buehne.js"></script>
+<script>
+{
+const Z=[
+ {name:"Polare Zone",short:"Polar",c:"#5fd3f3",lage:"ca. 66° bis 90° Breite",lat:23.5,
+  t:[-45,5],temp:"sehr kalt: ca. −45 °C bis +5 °C",rain:1,rainT:"wenig – meist als Schnee",seas:"Polarnacht und Polartag",
+  merke:"Die polare Zone ist das ganze Jahr eisig kalt. Im Winter geht die Sonne wochenlang nicht auf.",
+  cards:[["Klima",["Sehr kalt, viel Eis","Polarnacht: lange dunkel","Polartag: lange hell"]],
+   ["Pflanzen",["Kaum Pflanzen","Moose und Flechten","Keine Bäume"]],
+   ["Tiere",["Eisbär (Arktis)","Pinguin (Antarktis)","Robbe, Wal"]],
+   ["Mensch",["Sehr wenige Menschen","Inuit in Grönland","Forschungsstationen"]]],
+  wow:"In der Antarktis wurden schon −89,2 °C gemessen. Das ist der Kälterekord der Erde."},
+ {name:"Gemäßigte Zone",short:"Gemäßigt",c:"#a3d94a",lage:"ca. 40° bis 66° Breite",lat:26.5,
+  t:[-5,25],temp:"mild: ca. −5 °C bis +25 °C",rain:2,rainT:"mittel – das ganze Jahr",seas:"4 Jahreszeiten",
+  merke:"In der gemäßigten Zone gibt es Frühling, Sommer, Herbst und Winter. Hier liegt Sachsen.",
+  cards:[["Klima",["Nicht zu heiß, nicht zu kalt","Regen im ganzen Jahr","Vier Jahreszeiten"]],
+   ["Pflanzen",["Laubwald und Nadelwald","Wiesen und Felder","Getreide, Kartoffeln"]],
+   ["Tiere",["Reh, Wildschwein","Fuchs, Igel","Viele Vogelarten"]],
+   ["Mensch",["Sehr viele Menschen","Viele Städte und Industrie","Beispiel: Deutschland"]]],
+  wow:"Ganz Deutschland liegt in der gemäßigten Zone – Dresden genauso wie Hamburg."},
+ {name:"Subtropen",short:"Subtropen",c:"#ffb347",lage:"ca. 23° bis 40° Breite – mit der Sahara",lat:16.5,
+  t:[5,40],temp:"am Tag sehr heiß: ca. +5 °C bis +40 °C",rain:1,rainT:"fast nie – Wüste",seas:"sehr heißer Sommer, milder Winter",
+  merke:"In den Subtropen liegt die Sahara. Am Tag ist es dort sehr heiß und es regnet fast nie.",
+  cards:[["Klima",["Am Tag sehr heiß","In der Nacht oft kalt","Es regnet fast nie"]],
+   ["Pflanzen",["Kaum Pflanzen","Dattelpalmen in der Oase","Sträucher mit langen Wurzeln"]],
+   ["Tiere",["Dromedar (Kamel)","Wüstenfuchs","Skorpion"]],
+   ["Mensch",["Viele leben in Oasen","Lange Kleidung schützt vor Sonne und Sand","Beispiel: Ägypten, Algerien"]]],
+  wow:"Die Sahara ist die größte heiße Wüste der Erde – fast so groß wie die USA."},
+ {name:"Tropen",short:"Tropen",c:"#19d38f",lage:"ca. 0° bis 23° Breite – am Äquator",lat:23.5,
+  t:[24,30],temp:"immer heiß: ca. +24 °C bis +30 °C",rain:4,rainT:"sehr viel – fast jeden Tag",seas:"keine Jahreszeiten wie bei uns",
+  merke:"In den Tropen ist es immer heiß. Im Regenwald regnet es fast jeden Tag, oft mit Gewitter.",
+  cards:[["Klima",["Das ganze Jahr heiß","Sehr viel Regen","Feuchte, schwüle Luft"]],
+   ["Pflanzen",["Regenwald, Bäume bis 60 m","Bananen","Kakao"]],
+   ["Tiere",["Affen","Papageien","Giftfrösche"]],
+   ["Mensch",["Anbau von Kakao und Bananen","Regenwald wird abgeholzt","Beispiel: Brasilien"]]],
+  wow:"Im tropischen Regenwald lebt etwa die Hälfte aller Tier- und Pflanzenarten der Erde."}
+];
+const $=id=>document.getElementById(id);
+const wx=wetter($('wx'),[{art:'polar'}]);
+let cur=0,quiz=false,seasonT=null,season=0;
+const SEAS=["Frühling","Sommer","Herbst","Winter"];
+
+$('tabs').innerHTML=Z.map((z,i)=>`<button style="--c:${z.c}" data-i="${i}">${z.name}</button>`).join('')+`<button style="--c:#c48cff" data-i="q">Scan-Challenge</button>`;
+$('lat').innerHTML=Z.map((z,i)=>`<div style="--h:${z.lat};--c:${z.c}" data-i="${i}"></div>`).join('');
+
+function scene(i){
+ for(let k=0;k<4;k++) $('sc'+k).classList.toggle('on',k===i);
+ clearInterval(seasonT);$('season').textContent='';if(i!==1)wx.setze([{art:['polar','','sahara','tropen'][i]}]);
+ if(i===1){season=0;setSeason();seasonT=setInterval(()=>{season=(season+1)%4;setSeason()},3200)}
+}
+function setSeason(){$('sc1').dataset.s=season;$('season').textContent=SEAS[season];wx.setze([{art:['fruehling','sommer','herbst','winter'][season]}])}
+
+function fillData(i){
+ const z=Z[i];
+ for(const d of $('lat').children) d.classList.toggle('on',+d.dataset.i===i);
+ $('dLage').textContent=z.lage;$('dTemp').textContent=z.temp;$('dRain').textContent=z.rainT;$('dSeas').textContent=z.seas;
+ const p=t=>(t+50)/90*100;
+ $('rg').style.opacity='1';$('rg').style.left=p(z.t[0])+'%';$('rg').style.width=Math.max(3,p(z.t[1])-p(z.t[0]))+'%';
+ [...$('rain').children].forEach((r,k)=>r.classList.toggle('on',k<z.rain));
+}
+
+function show(i){
+ quiz=false;cur=i;const z=Z[i];
+ document.documentElement.style.setProperty('--z',z.c);
+ scene(i);fillData(i);
+ $('zname').textContent=z.name;$('lage').textContent=z.lage;$('badge').classList.remove('hide');
+ $('hud').textContent='SCAN: '+z.short.toUpperCase();
+ $('merke').textContent=z.merke;$('wow').textContent=z.wow;
+ $('cards').innerHTML=z.cards.map(([h,l])=>`<div class="card"><h2>${h}</h2><ul>${l.map(t=>`<li>${t}</li>`).join('')}</ul></div>`).join('');
+ $('info').style.display='';$('next').style.display='';$('ort').classList.remove('on');$('stage').classList.remove('qz');still();
+ for(const b of $('tabs').children) b.setAttribute('aria-pressed',String(b.dataset.i===String(i)));
+ $('prev').disabled=i===0;$('next').textContent=i===3?'Zur Scan-Challenge →':'Weiter →';
+}
+
+// ---------- Scan-Challenge: Klimadaten lesen, deuten, Zone bestimmen ----------
+// [Ort, Land, Zone, Temperatur Jan–Dez in °C, Niederschlag Jan–Dez in mm]
+const ORTE=[
+ ['Longyearbyen','Spitzbergen, Norwegen',0,[-10.9,-11.6,-12,-8.8,-2.2,3.6,7,6,2,-3.8,-6.4,-9.2],[21,17,16,9,8,8,20,23,26,18,22,24]],
+ ['Alert','Kanada',0,[-30.7,-31.4,-31,-23.3,-11.1,.1,3.9,1.2,-8,-17.2,-24.1,-28.1],[10.5,7.3,10.3,11.5,11.6,11.1,21.5,18.4,17.8,12.1,11.5,8.5]],
+ ['Utqiagvik','Alaska, USA',0,[-24.2,-24.4,-23.6,-15.6,-5.2,2.2,5.4,4.3,.9,-6,-14.6,-21.3],[3.6,5.3,4.6,4.6,7.1,11,25,28,20,14,9.4,5.6]],
+ ['Dresden','Deutschland',1,[.6,1.5,4.7,9.7,14,17.3,19.4,19.1,14.6,9.8,5,1.7],[42.1,32.7,42.1,36.3,62.9,62.6,84.5,80.1,51.7,49.9,47.5,44]],
+ ['Warschau','Polen',1,[-1.5,-.4,3.2,9.2,14.3,17.7,19.7,19.1,14,8.7,3.8,-.1],[31,29.8,29,35.1,55.5,63.9,82.2,60.6,50.4,40.2,36,36.1]],
+ ['Moskau','Russland',1,[-6.2,-5.9,-.7,6.9,13.6,17.3,19.7,17.6,11.9,5.8,-.5,-4.4],[53,44,39,37,61,78,84,78,66,70,52,51]],
+ ['In Salah','Algerien, mitten in der Sahara',2,[14.4,17.1,21.6,26.2,31.2,35.7,38.2,37.5,34.3,28.1,20.4,15.8],[2.9,1,1.4,1.3,.8,1.2,.1,.6,1.4,1.4,1.4,.5]],
+ ['Assuan','Ägypten',2,[16.3,18.6,22.9,28,32.2,34.4,35.1,35,32.7,29.2,22.7,17.6],[.1,0,.6,.3,.1,0,0,0,.1,.7,0,.1]],
+ ['Ouargla','Algerien, in der Sahara',2,[11.7,13.7,18,22.4,27.6,32.6,35.6,35,30.5,24.4,17.1,12.7],[5.7,2.1,5.7,1.5,3,.4,.2,.8,4.1,5.4,4.6,3.7]],
+ ['Manaus','Brasilien',3,[26.6,26.6,26.6,26.7,27,27.3,27.5,28.2,28.6,28.5,28,27.2],[305.6,296.8,320.9,331,233.3,117.2,67.1,56.1,79,113.9,188,253.5]],
+ ['Singapur','Südostasien',3,[26.8,27.3,27.8,28.2,28.6,28.5,28.2,28.1,28,27.9,27.2,26.8],[221.6,105.1,151.7,164.3,164.3,135.3,146.6,146.9,124.9,168.3,252.3,331.9]],
+ ['Kuala Lumpur','Malaysia',3,[27.3,27.8,28.1,28.1,28.5,28.4,28,28,27.7,27.5,27.1,27.1],[226.7,192.8,270.4,301.5,229.9,145.8,165.2,174.3,220.3,283.8,355.8,280.6]]
+];
+// Zu jedem Ort: [Bilddatei, Ansicht, was man auf dem Bild sieht und was es mit den Daten zu tun hat]
+const BILDER={
+ 'Longyearbyen':['longyearbyen','im Winter','Bunte Holzhäuser im Schnee: Im Winter bleibt es hier viele Wochen lang dunkel.'],
+ 'Alert':['alert','am Ende vom Winter','Hier stehen fast nur Gebäude einer Station. Es ist sehr kalt, Bäume wachsen hier nicht.'],
+ 'Utqiagvik':['utqiagvik','am Eismeer','Das Tor am Strand ist aus Walknochen. Das Meer ist viele Monate lang zugefroren.'],
+ 'Dresden':['dresden','im Frühling','An der Elbe blühen die Bäume. Im April sind es im Mittel etwa +10 °C.'],
+ 'Warschau':['warschau','im Winter','Schnee in der Altstadt: Im Januar sind es im Mittel etwa −2 °C.'],
+ 'Moskau':['moskau','im Herbst','Die Blätter sind bunt: Im Oktober sind es im Mittel nur noch etwa +6 °C.'],
+ 'In Salah':['in-salah','mit Sanddüne','Der Sand kommt bis an die Häuser. In einem ganzen Jahr fällt hier fast kein Regen.'],
+ 'Assuan':['assuan','am Nil','Grün ist es nur am Fluss. Gleich dahinter beginnt die Wüste.'],
+ 'Ouargla':['ouargla','mit Oase','Dattelpalmen wachsen hier nur in der Oase. Rundherum liegt die Sahara.'],
+ 'Manaus':['manaus','am Regenwald','Die Stadt liegt mitten im Regenwald, nahe am Amazonas. Es ist immer heiß und feucht.'],
+ 'Singapur':['singapur','im Tropenregen','Hochhäuser und Palmen: Starke Regenschauer gibt es hier in jedem Monat.'],
+ 'Kuala Lumpur':['kuala-lumpur','vor dem Gewitter','Am Nachmittag gibt es hier oft Gewitter. Deshalb ist alles so grün.']
+};
+const MON=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const TW=[['Immer kalt','Kein Monat hat mehr als +10 °C.'],['Winter kalt, Sommer warm','Im Winter etwa 0 °C oder kälter. Im Sommer etwa +20 °C.'],['Winter mild, Sommer sehr heiß','Im Sommer über +30 °C.'],['Immer heiß','Alle Monate sind fast gleich warm.']];
+const RW=[['Sehr wenig','Weniger als 250 mm im Jahr.'],['Mittel','Etwa 500 bis 800 mm im Jahr.'],['Sehr viel','Mehr als 2.000 mm im Jahr.']],RZ=[0,1,0,2];
+const WARUM=['Nur in der polaren Zone bleibt es auch im Sommer so kalt.','Kalter Winter, warmer Sommer und Regen in jedem Monat: So ist es auch bei uns.','Ein sehr heißer Sommer und fast kein Regen: So ist es in der Sahara.','Jeden Monat heiß und sehr viel Regen: So wächst der Regenwald.'];
+const RUNDEN=8,summe=a=>a.reduce((x,y)=>x+y,0),grad=t=>{const n=Math.round(Math.abs(t));return(n?(t<0?'−':'+')+n:'0')+' °C'},mm=n=>Math.round(n).toLocaleString('de-DE')+' mm';
+let c=null,sicht='dia';const vorrat=[[],[],[],[]];
+function zieh(z){ // jeder Ort kommt erst wieder, wenn alle aus der Zone dran waren
+ const v=vorrat[z];if(!v.length){v.push(...misch(ORTE.filter(o=>o[2]===z)));if(v[0]===v.letzter)v.push(v.shift())}
+ return v.letzter=v.shift()}
+function startQuiz(){
+ quiz=true;
+ c={orte:misch([0,0,1,1,2,2,3,3]).map(zieh),r:0,pkt:0,fehl:[]};
+ $('info').style.display='none';$('next').style.display='none';$('stage').classList.add('qz');$('prev').disabled=false;
+ for(const b of $('tabs').children) b.setAttribute('aria-pressed',String(b.dataset.i==='q'));
+ runde();
+}
+function runde(){
+ c.o=c.orte[c.r];c.zu=[];c.msg='';c.auf=false;
+ document.documentElement.style.setProperty('--z','#c48cff');$('badge').classList.add('hide');$('dat').classList.remove('klein');$('ort').classList.remove('on');
+ for(const o of c.orte.slice(c.r,c.r+2))new Image().src='img/orte/'+BILDER[o[0]][0]+'.webp'; // Bild schon laden
+ daten();feld();
+}
+function daten(){ // Klimadiagramm oder nur Zahlen
+ const d=$('dat'),t=c.o[3],n=c.o[4],W=d.clientWidth,H=d.clientHeight;if(!W)return;
+ if(sicht==='zahl'){const k=t.indexOf(Math.min(...t)),w=t.indexOf(Math.max(...t));
+  d.innerHTML=`<div class="zahl"><div style="--c:#5fd3f3"><span>Kältester Monat<small>${MON[k]}</small></span><b>${grad(t[k])}</b></div><div style="--c:#ff6b5a"><span>Wärmster Monat<small>${MON[w]}</small></span><b>${grad(t[w])}</b></div><div style="--c:#4fa8ff"><span>Regen und Schnee<small>im ganzen Jahr</small></span><b>${mm(summe(n))}</b></div></div>`;return}
+ const eng=W<520,f=eng?13:16,L=eng?38:58,R=eng?38:58,O=eng?74:84,U=H-(eng?30:38),y=v=>O+(40-v)/80*(U-O),sp=(W-L-R)/12,x=i=>L+sp*(i+.5);
+ const tx=(X,Y,s,a='')=>`<text x="${X}" y="${Y}" font-size="${f}" fill="#dfe7ee" font-family="Atkinson Hyperlegible,Verdana,sans-serif" ${a}>${s}</text>`;
+ d.innerHTML=`<svg role="img" aria-label="Klimadiagramm von einem unbekannten Ort"><rect x="${L}" y="${y(0)}" width="${W-L-R}" height="${U-y(0)}" fill="#5fd3f3" opacity=".09"/>
+ ${[40,20,0,-20,-40].map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="${v?'#33424f':'#dfe7ee'}" stroke-width="${v?1:2}"/>`+tx(L-7,y(v)+f*.35,v<0?'−'+-v:v,'text-anchor="end" style="fill:#ff9b8d;font-weight:700"')+(v>=0?tx(W-R+7,y(v)+f*.35,v*10,'style="fill:#8cc4ff;font-weight:700"'):'')).join('')}
+ ${n.map((v,i)=>`<rect x="${x(i)-sp*.36}" y="${y(v/10)}" width="${sp*.72}" height="${y(0)-y(v/10)}" fill="#4fa8ff"/>`).join('')}
+ <polyline points="${t.map((v,i)=>x(i)+','+y(v)).join(' ')}" fill="none" stroke="#ff6b5a" stroke-width="${eng?3:4.5}" stroke-linejoin="round"/>${t.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="${eng?3:5}" fill="#ff6b5a" stroke="#0a1017" stroke-width="1.500"/>`).join('')}
+ ${MON.map((m,i)=>tx(x(i),H-(eng?10:13),m[0],'text-anchor="middle" font-weight="700"')).join('')}
+ <circle cx="${L-14}" cy="22" r="6" fill="#ff6b5a"/>${tx(L,22+f*.35,eng?'Temperatur (°C)':'Temperatur in °C')}<rect x="${W/2}" y="16" width="12" height="12" fill="#4fa8ff"/>${tx(W/2+20,22+f*.35,eng?'Niederschlag (mm)':'Niederschlag in mm')}
+ ${tx(L-20,eng?46:52,`${eng?'Jahr':'Im Jahr'}: ${grad(summe(t)/12)} im Mittel`,'font-weight="700"')}${tx(W/2,eng?46:52,`${eng?'Jahr':'Im Jahr'}: ${mm(summe(n))}`,'font-weight="700"')}</svg>`;
+}
+const lesen=z=>`<ul class="fertig"><li><span>Temperatur:</span> <b>${TW[z][0]}.</b> ${TW[z][1]}</li><li><span>Niederschlag:</span> <b>${RW[RZ[z]][0]}.</b> ${RW[RZ[z]][1]}</li></ul>`;
+const stand=()=>`<div class="stand"><span>Ort ${c.r+1} von ${RUNDEN}</span><span>${c.pkt} ${c.pkt===1?'Punkt':'Punkte'}</span></div>`;
+const box=(ok,b,t)=>`<div class="fb" style="--f:${ok?'#5be39a':'#ff9a9a'}"><b>${b}</b> ${t}</div>`;
+function feld(){
+ $('ch').innerHTML=stand()+`<div class="sicht"><button data-v="dia" aria-pressed="${sicht==='dia'}">Klimadiagramm</button><button data-v="zahl" aria-pressed="${sicht==='zahl'}">Nur Zahlen (leichter)</button></div>
+ <div><h2>Zu welcher Klimazone gehören diese Daten?</h2><p>${sicht==='dia'?'Die rote Linie zeigt die Temperatur. Die blauen Balken zeigen den Niederschlag.':'Vergleiche die Temperaturen. Schau dann auf Regen und Schnee.'}</p></div>
+ <div class="wahl">${Z.map((z,i)=>`<button data-a="${i}" style="--c:${z.c}" ${c.zu.includes(i)?'disabled':''}>${z.name}</button>`).join('')}</div>${c.msg}`;
+}
+function antwort(i){
+ const z=c.o[2],ok=i===z,erster=!c.zu.length;
+ if(!ok&&erster){ // Hinweis: was die Daten sagen, aber nicht, welche Zone es ist
+  c.zu=[i];c.fehl.push(c.o);c.msg=box(false,'Noch nicht. Das sagen die Daten:','')+lesen(z)+'<p>Welche Zone passt dazu?</p>';return feld()}
+ if(ok&&erster)c.pkt++;
+ c.auf=true;document.documentElement.style.setProperty('--z',Z[z].c);scene(z);$('dat').classList.add('klein'); // jetzt erst kommt das Bild vom Ort
+ const b=BILDER[c.o[0]],e=$('ort');e.style.backgroundImage=`url(img/orte/${b[0]}.webp)`;e.setAttribute('aria-label',`${c.o[0]} ${b[1]}: ${b[2]}`);e.classList.add('on');if(z===1)$('season').textContent='';
+ clearInterval(seasonT);wx.setze([{art:{Dresden:'fruehling',Warschau:'winter',Moskau:'herbst'}[c.o[0]]||['polar','','sahara','tropen'][z]}]);
+ $('zname').textContent=c.o[0];$('lage').textContent=`${b[1][0].toUpperCase()+b[1].slice(1)} · KI-Bild`;$('badge').classList.remove('hide');
+ $('ch').innerHTML=stand()+box(ok,ok?'Richtig!':'Leider falsch.',ok?(erster?'1 Punkt.':'Beim zweiten Versuch geschafft.'):'')+`<h2>${Z[z].name}</h2><p><b>Der Ort ist ${c.o[0]}</b> (${c.o[1]}). ${b[2]}</p>${lesen(z)}<p>${WARUM[z]}</p>${z===0||z===2?'<p>Merke: In der polaren Zone und in der Sahara fällt sehr wenig Niederschlag. Den Unterschied zeigt die Temperatur.</p>':''}
+ <div><button class="btn go" data-w="1">${c.r+1<RUNDEN?'Nächster Ort →':'Zum Ergebnis →'}</button></div>`;
+}
+function ergebnis(){
+ const m=RUNDEN,p=c.pkt;c.ende=true;
+ $('ch').innerHTML=`<h2>${p>=m*.85?'Profi-Level!':p>=m*.55?'Stark!':'Weiter trainieren!'} ${p} von ${m} Punkten</h2><p>${p>=m*.85?'Du kannst Klimadaten lesen und deuten.':p>=m*.55?'Du kannst schon viele Klimadaten deuten.':'Probiere es noch einmal mit „Nur Zahlen“.'}</p>
+ ${c.fehl.length?`<p><b>Diese Orte waren schwer:</b></p><ul class="rev">${c.fehl.map(o=>`<li><b>${o[0]}</b>, ${Z[o[2]].name}: ${TW[o[2]][0]}. Niederschlag: ${RW[RZ[o[2]]][0].toLowerCase()}.</li>`).join('')}</ul>`:'<p>Alles beim ersten Versuch richtig!</p>'}
+ <div><button class="btn go" data-w="1">Neue Orte →</button></div>`;
+}
+$('ch').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;still();
+ if(b.dataset.v){sicht=b.dataset.v;c.msg='';daten();feld()}
+ else if(b.dataset.a)antwort(+b.dataset.a);
+ else if(c.ende)startQuiz();else if(++c.r<RUNDEN)runde();else ergebnis()});
+$('dat').addEventListener('click',()=>{if(c&&c.auf)$('dat').classList.toggle('klein')});
+const datRO=new ResizeObserver(()=>{if(quiz&&c)daten()});datRO.observe($('dat'));
+
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;b.dataset.i==='q'?startQuiz():show(+b.dataset.i)});
+$('next').addEventListener('click',()=>{cur<3?show(cur+1):startQuiz()});
+$('prev').addEventListener('click',()=>{quiz?show(3):show(Math.max(0,cur-1))});
+
+$('speak').addEventListener('click',()=>{
+ try{const s=window.speechSynthesis;still();
+  const t=quiz?[...document.querySelectorAll(sicht==='zahl'&&!c.auf?'.zahl div,.ch h2,.ch p,.fertig li,.wahl button,.fb':'.ch h2,.ch p,.fertig li,.wahl button,.fb')].map(e=>e.innerText).join('. ').replace(/\n+/g,': '):(()=>{const z=Z[cur];return z.name+'. '+z.merke+' '+z.cards.map(([h,l])=>h+': '+l.join('. ')).join('. ')+'. Krass, aber wahr: '+z.wow})();
+  const u=new SpeechSynthesisUtterance(t.replace(/−/g,'minus ').replace(/\bmm\b/g,'Millimeter'));u.lang='de-DE';u.rate=.9;s.speak(u);
+ }catch(err){$('speak').disabled=true;$('speak').textContent='Vorlesen nicht verfügbar'}
+});
+if(!('speechSynthesis' in window))$('speak').style.display='none';
+
+show(0);
+}
+</script>
+</body>
+</html>
